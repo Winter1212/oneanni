@@ -6,7 +6,7 @@ from flask import Flask, abort, redirect, render_template_string, request, send_
 HER_NAME   = "My Princess Sonita"
 YOUR_NAME  = "Vannoy"
 START_DATE = date(2025, 12, 27)      # the day you became a couple (year, month, day)
-PASSWORD   = "31122025"              # secret code: your date as DDMMYYYY
+PASSWORD   = "27122025"              # secret code: your date as DDMMYYYY
 HINT       = "The day we became us (date b confess) (DDMMYYYY)"
 
 LETTER = """Happy 1st anniversary, my love.
