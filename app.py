@@ -3,11 +3,11 @@ from datetime import date
 from flask import Flask, abort, redirect, render_template_string, request, send_from_directory, session
 
 # ===================== EDIT ONLY THIS PART =====================
-HER_NAME   = "Sonita"
+HER_NAME   = "My Princess Sonita"
 YOUR_NAME  = "Vannoy"
 START_DATE = date(2025, 12, 27)      # the day you became a couple (year, month, day)
-PASSWORD   = "27122025"              # secret code: your date as DDMMYYYY
-HINT       = "The day we became us i confess (DDMMYYYY)"
+PASSWORD   = "31122025"              # secret code: your date as DDMMYYYY
+HINT       = "The day we became us (date b confess) (DDMMYYYY)"
 
 LETTER = """Happy 1st anniversary, my love.
 
@@ -27,6 +27,19 @@ REASONS = [
     ("🍜", "Eating together", "Even simple food is special with you."),
     ("💖", "Just you", "I love you for being you."),
 ]
+# Yes/No questions: (question, happy answer after she says Yes)
+QUESTIONS = [
+    ("Do you love me? 🥺", "I knew it! I love you more 💕"),
+    ("Do you miss me when I'm not there? 🥹", "I miss you even more!"),
+    ("Am I the most handsome boyfriend? 😎", "Correct answer. You have great taste 😂"),
+    ("Can I have a hug when we meet? 🤗", "One hug? No, one hundred!"),
+    ("Will you eat with me this weekend? 🍜", "Yay! You choose, I pay 😄"),
+    ("Will you forgive me when I'm silly? 🙊", "Thank you, because I will be silly again"),
+    ("Will you stay with me for many more years? 💍", "Best answer of my life 🥰"),
+]
+
+COUPONS = ["One big hug 🤗", "Dinner, my treat 🍲", "Movie night, you pick 🎬",
+           "A photo shoot just for you 📸", "You win one argument 😆", "Bubble tea date 🧋"]
 # ===============================================================
 
 app = Flask(__name__)
@@ -101,6 +114,11 @@ HOME = """<!doctype html><html><head>""" + STYLE + """
 .polaroid img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
 .time{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .time div{min-width:80px}.time b{display:block;font-size:2rem}
+#arena{position:relative;height:280px;margin-top:14px;border:2px dashed #fff6;border-radius:18px;overflow:hidden}
+#target{position:absolute;left:40%;top:40%;font-size:2rem;margin:0;padding:8px 16px;transition:left .25s,top .25s}
+.coupon{background:#fff;color:#c2185b;font-weight:600;border:3px dashed #ff5c8a;border-radius:16px;min-height:100px;display:flex;align-items:center;justify-content:center;font-size:2rem;cursor:pointer;padding:10px}
+.coupon.open{font-size:1.1rem}
+#no,#yes{transition:transform .2s}
 #letter{white-space:pre-line;line-height:1.9;text-align:left;min-height:200px}
 </style></head><body>
 
@@ -139,10 +157,23 @@ HOME = """<!doctype html><html><head>""" + STYLE + """
   {% endfor %}
 </div></section>
 
-<section style="min-height:80vh"><div class="glass">
-  <h2 id="q">Will you stay with me for many more years? 💍</h2>
-  <button id="yes">Yes 💖</button>
-  <button id="no">No 🙈</button>
+<section><h2>Catch my love 🎯</h2><div class="glass">
+  <p>Catch 10 hearts to unlock your love coupons. Score: <b id="score">0</b>/10</p>
+  <div id="arena"><button id="target">💗</button></div>
+</div></section>
+
+<section id="gifts" hidden><h2>Your love coupons 🎟️</h2>
+  <p>Tap to open, then screenshot to use one</p><br>
+  <div class="grid">
+  {% for c in coupons %}<div class="coupon" data-gift="{{ c }}">🎁</div>{% endfor %}
+  </div></section>
+
+<section style="min-height:80vh"><h2>The love test 💘</h2><div class="glass">
+  <p id="step"></p>
+  <div class="big" id="face">🥺</div>
+  <h2 id="q"></h2>
+  <div id="btns"><button id="yes">Yes 💖</button><button id="no">No 🙈</button></div>
+  <button id="next" hidden></button>
 </div></section>
 
 {% if music %}<audio id="song" src="/song" loop></audio>{% endif %}
@@ -180,24 +211,100 @@ function tick(){
 }
 tick(); setInterval(tick, 1000);
 
-// the "No" button runs away
-const no = document.getElementById('no'), yes = document.getElementById('yes');
-let grow = 1;
-function run(e){
-  e.preventDefault();
-  no.style.position = 'fixed';
-  no.style.left = Math.random()*(innerWidth - no.offsetWidth - 20) + 'px';
-  no.style.top = Math.random()*(innerHeight - no.offsetHeight - 20) + 'px';
-  grow = Math.min(grow + 0.15, 2);
-  yes.style.transform = 'scale(' + grow + ')';
-  document.body.appendChild(no);
+function party(n){
+  for(let i=0;i<n;i++) setTimeout(() => heart(Math.random()*innerWidth, innerHeight, 20+Math.random()*30), i*25);
 }
-['mouseenter','touchstart','click'].forEach(n => no.addEventListener(n, run, {passive:false}));
-yes.onclick = () => {
-  document.getElementById('q').textContent = 'Yay!!! I love you forever 🥰';
-  no.remove(); yes.remove();
-  for(let i=0;i<150;i++) setTimeout(() => heart(Math.random()*innerWidth, innerHeight, 20+Math.random()*30), i*30);
+
+// catch the heart game
+const target = document.getElementById('target'), arena = document.getElementById('arena');
+let score = 0;
+function jump(){
+  if(score >= 10) return;
+  target.style.left = Math.random()*(arena.clientWidth - 75) + 'px';
+  target.style.top = Math.random()*(arena.clientHeight - 65) + 'px';
+}
+let mover = setInterval(jump, 1100);
+target.onclick = () => {
+  if(score >= 10) return;
+  document.getElementById('score').textContent = ++score;
+  jump();
+  if(score === 10){
+    clearInterval(mover);
+    target.textContent = '🏆';
+    document.getElementById('gifts').hidden = false;
+    party(80);
+    setTimeout(() => document.getElementById('gifts').scrollIntoView({behavior:'smooth'}), 700);
+  }
 };
+document.querySelectorAll('.coupon').forEach(c => c.onclick = () => {
+  c.textContent = c.dataset.gift;
+  c.classList.add('open');
+});
+
+// yes / no love test
+const questions = {{ questions|tojson }};
+const teases = ['Are you sure? 🥺','Think again 😢','Wrong button 😝','Nope, try Yes 💕','My heart! 💔','You cannot catch me 🏃'];
+const faces = ['🥺','😢','😭','🙈','💔','😵'];
+const $ = id => document.getElementById(id);
+const yes = $('yes'), no = $('no'), next = $('next');
+let at = 0, tries = 0;
+
+function show(){
+  tries = 0;
+  $('step').textContent = 'Question ' + (at+1) + ' of ' + questions.length;
+  $('q').textContent = questions[at][0];
+  $('face').textContent = '🥺';
+  $('btns').hidden = false;
+  next.hidden = true;
+  no.textContent = 'No 🙈';
+  no.style.transform = yes.style.transform = '';
+}
+
+// "No" uses a different trick on each question
+function dodge(e){
+  e.preventDefault(); e.stopPropagation();
+  tries++;
+  no.textContent = teases[(tries-1) % teases.length];
+  $('face').textContent = faces[(tries-1) % faces.length];
+  yes.style.transform = 'scale(' + Math.min(1 + tries*0.12, 1.7) + ')';
+  const x = Math.random()*160 - 80, y = Math.random()*120 - 40;
+  const trick = at % 4;
+  if(trick === 0) no.style.transform = `translate(${x}px,${y}px)`;
+  if(trick === 1) no.style.transform = 'scale(' + Math.max(1 - tries*0.15, 0.25) + ')';
+  if(trick === 2) no.style.transform = `translate(${x}px,0) rotate(${tries*180}deg)`;
+  if(trick === 3 && tries > 3) no.textContent = 'Yes 💖 (I changed my mind)';
+}
+no.addEventListener('pointerdown', e => {
+  if(at % 4 === 3 && tries > 3) return;   // it has turned into a Yes button
+  dodge(e);
+});
+no.addEventListener('mouseenter', e => { if(at % 4 === 0) dodge(e); });
+no.onclick = () => { if(at % 4 === 3 && tries > 3) accept(); };
+
+function accept(){
+  $('q').textContent = questions[at][1];
+  $('face').textContent = '🥰';
+  $('btns').hidden = true;
+  next.hidden = false;
+  next.textContent = at < questions.length-1 ? 'Next question ➡️' : 'See the result 💘';
+  party(35);
+}
+yes.onclick = accept;
+
+next.onclick = () => {
+  at++;
+  if(at < questions.length) return show();
+  if(at === questions.length){
+    $('step').textContent = 'Result';
+    $('face').textContent = '💞';
+    $('q').textContent = 'Love score: 1000%! You are stuck with me forever 😘';
+    next.textContent = 'Play again 🔁';
+    party(200);
+    return;
+  }
+  at = 0; show();
+};
+show();
 </script>
 </body></html>"""
 
@@ -215,7 +322,7 @@ def home():
         return render_template_string(LOCK, her=HER_NAME, hint=HINT, wrong=False)
     return render_template_string(
         HOME, her=HER_NAME, you=YOUR_NAME, start=START_DATE.isoformat(), letter=LETTER,
-        reasons=REASONS, photos=[p for p in PHOTOS if exists(p)], music=exists("song.mp3"))
+        reasons=REASONS, questions=QUESTIONS, coupons=COUPONS, photos=[p for p in PHOTOS if exists(p)], music=exists("song.mp3"))
 
 @app.route("/photo/<name>")
 def photo(name):
