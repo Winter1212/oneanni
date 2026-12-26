@@ -3,11 +3,11 @@ from datetime import date
 from flask import Flask, abort, redirect, render_template_string, request, send_from_directory, session
 
 # ===================== EDIT ONLY THIS PART =====================
-HER_NAME   = "My Love"
-YOUR_NAME  = "Nith"
-START_DATE = date(2025, 12, 31)      # the day you became a couple (year, month, day)
-PASSWORD   = "31122025"              # secret code: your date as DDMMYYYY
-HINT       = "The day we became us (DDMMYYYY)"
+HER_NAME   = "Sonita"
+YOUR_NAME  = "Vannoy"
+START_DATE = date(2025, 12, 27)      # the day you became a couple (year, month, day)
+PASSWORD   = "27122025"              # secret code: your date as DDMMYYYY
+HINT       = "The day we became us i confess (DDMMYYYY)"
 
 LETTER = """Happy 1st anniversary, my love.
 
